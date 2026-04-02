@@ -189,11 +189,6 @@
       margin-left: 10px;
     }
 
-    .loading {
-      opacity: 0.6;
-      pointer-events: none;
-    }
-
     @media (max-width: 760px) {
       .table-inner { padding: 0.8rem; }
       .salah-table td, .salah-table th { padding: 0.6rem 0.3rem; font-size: 0.8rem; }
@@ -207,7 +202,7 @@
     <table class="salah-table" id="salahTrackerTable">
       <caption>
         📋 جدول مهام الصلاة - سحابة دائمة ☁️
-        <small>بياناتك محفوظة في السحابة - متاحة من أي جهاز وفي أي وقت</small>
+        <small>بياناتك محفوظة في السحابة - متاحة من أي جهاز</small>
       </caption>
       <thead>
         <tr>
@@ -232,13 +227,13 @@
         </tr>
       </thead>
       <tbody id="trackerBody">
-        <tr><td colspan="11" style="text-align:center; padding:40px;">🔄 جاري تحميل البيانات من السحابة...</td></tr>
+        <tr><td colspan="11" style="text-align:center; padding:40px;">🔄 جاري تحميل البيانات من السحابة...<br><br>⚠️ تأكد من إدخال رابط التطبيق الصحيح في الكود</td></tr>
       </tbody>
     </table>
     <div class="footer-note">
       <div class="status-msg" id="liveStatus">
         <span class="cloud-badge">☁️ سحابة</span>
-        متصل بقاعدة البيانات السحابية
+        جاري الاتصال...
       </div>
       <div class="btn-group">
         <button class="btn btn-save" id="saveToCloudBtn">💾 حفظ في السحابة</button>
@@ -250,13 +245,9 @@
 </div>
 
 <script>
-  // ============================================================
-  // الاتصال بقاعدة بيانات Google Sheets (سحابة)
-  // ============================================================
-  
-  // 🔴 IMPORTANT: استبدل هذا الرابط برابط تطبيق Google Apps Script الخاص بك
-  // بعد نشر التطبيق كما هو موضح في الخطوات أدناه
-  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2m4geOjL9Zx5E17E_Vu8i7T8Xmrd6d6T3Y5oLm1kYwmNUBCmWso2j_vyMn-j3baiKHg/exec";
+  // 🔴 هام جداً: ضع رابط التطبيق الذي حصلت عليه من Google Apps Script هنا
+  // مثال: const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxxxxx/exec";
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwrJ47LXZzxw987eZl8fKlpUi1GvkAF1SJGX0GPRUvUtrluWHyh4lV7I3iC7gPgvCjcmQ/exec"; // <--- استبدل هذا بالرابط
   
   const DAYS_ARABIC = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   const PRAYER_SLOTS = [
@@ -267,7 +258,6 @@
   let tasksDB = {};
   let isLoading = false;
   
-  // تهيئة قاعدة بيانات فارغة محلياً
   function initializeEmptyDatabase() {
     for (let day of DAYS_ARABIC) {
       for (let slot of PRAYER_SLOTS) {
@@ -276,8 +266,12 @@
     }
   }
   
-  // حفظ البيانات في السحابة
   async function saveToCloud() {
+    if (SCRIPT_URL === "YOUR_SCRIPT_URL_HERE") {
+      updateStatus("❌ خطأ: لم يتم إدخال رابط التطبيق! يرجى إدخال الرابط في الكود", true);
+      return;
+    }
+    
     if (isLoading) {
       updateStatus("⚠️ جاري العمل، انتظر قليلاً", true);
       return;
@@ -291,7 +285,7 @@
     try {
       const response = await fetch(SCRIPT_URL, {
         method: 'POST',
-        mode: 'no-cors',
+        mode: 'cors',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -302,19 +296,29 @@
         })
       });
       
-      updateStatus("✅ تم الحفظ بنجاح في السحابة! 🌥️", false);
-      setTimeout(() => updateStatus("☁️ متصل بقاعدة البيانات السحابية", false), 3000);
+      const result = await response.json();
+      
+      if (result.success) {
+        updateStatus("✅ تم الحفظ بنجاح في السحابة! 🌥️", false);
+        setTimeout(() => updateStatus("☁️ جاهز - البيانات محفوظة في السحابة", false), 3000);
+      } else {
+        updateStatus("❌ " + (result.message || "خطأ في الحفظ"), true);
+      }
     } catch (error) {
-      console.error('Error saving:', error);
-      updateStatus("❌ خطأ في الحفظ. تأكد من الرابط وصحة الاتصال", true);
+      console.error('Error:', error);
+      updateStatus("❌ خطأ في الاتصال. تأكد من الرابط ومن اتصال الإنترنت", true);
     } finally {
       saveBtn.disabled = false;
       saveBtn.style.opacity = "1";
     }
   }
   
-  // تحميل البيانات من السحابة
   async function loadFromCloud() {
+    if (SCRIPT_URL === "YOUR_SCRIPT_URL_HERE") {
+      updateStatus("❌ خطأ: لم يتم إدخال رابط التطبيق! يرجى إدخال الرابط في الكود", true);
+      return;
+    }
+    
     if (isLoading) {
       updateStatus("⚠️ جاري التحميل بالفعل...", true);
       return;
@@ -327,13 +331,15 @@
     loadBtn.style.opacity = "0.6";
     
     try {
-      const response = await fetch(`${SCRIPT_URL}?action=load`);
+      const response = await fetch(`${SCRIPT_URL}?action=load`, {
+        method: 'GET',
+        mode: 'cors'
+      });
       const result = await response.json();
       
       if (result.success && result.data) {
         tasksDB = result.data;
         
-        // التأكد من وجود جميع المفاتيح
         for (let day of DAYS_ARABIC) {
           for (let slot of PRAYER_SLOTS) {
             const key = `${day}_${slot}`;
@@ -345,13 +351,15 @@
         
         renderTable();
         updateStatus("✅ تم التحميل بنجاح من السحابة! 🎉", false);
-        setTimeout(() => updateStatus("☁️ متصل بقاعدة البيانات السحابية", false), 3000);
+        setTimeout(() => updateStatus("☁️ جاهز - البيانات من السحابة", false), 3000);
       } else {
-        updateStatus("⚠️ لا توجد بيانات سابقة في السحابة. ابدأ بإضافة مهامك ثم احفظها.", false);
+        updateStatus("📭 لا توجد بيانات سابقة. ابدأ بإضافة مهامك ثم احفظها.", false);
+        initializeEmptyDatabase();
+        renderTable();
       }
     } catch (error) {
-      console.error('Error loading:', error);
-      updateStatus("❌ خطأ في التحميل. تأكد من اتصال الإنترنت ورابط التطبيق", true);
+      console.error('Error:', error);
+      updateStatus("❌ خطأ في التحميل. تأكد من الرابط ومن اتصال الإنترنت", true);
     } finally {
       isLoading = false;
       loadBtn.disabled = false;
@@ -359,7 +367,6 @@
     }
   }
   
-  // تحديث مهمة واحدة محلياً
   function updateTask(day, slot, newValue) {
     const key = `${day}_${slot}`;
     if (tasksDB.hasOwnProperty(key)) {
@@ -370,7 +377,6 @@
     return false;
   }
   
-  // إعادة تعيين محلي
   function resetLocal() {
     if (confirm("⚠️ هذا سيحذف جميع البيانات من الشاشة فقط. البيانات في السحابة لن تتأثر. هل أنت متأكد؟")) {
       initializeEmptyDatabase();
@@ -379,7 +385,6 @@
     }
   }
   
-  // عرض الجدول
   function renderTable() {
     const tbody = document.getElementById("trackerBody");
     if (!tbody) return;
@@ -443,19 +448,28 @@
     }
   }
   
-  // التهيئة
+  function testConnection() {
+    if (SCRIPT_URL !== "YOUR_SCRIPT_URL_HERE") {
+      updateStatus("🔗 رابط التطبيق: " + SCRIPT_URL.substring(0, 50) + "...", false);
+    } else {
+      updateStatus("⚠️ يرجى إدخال رابط التطبيق في السطر 215 من الكود", true);
+    }
+  }
+  
   function init() {
     initializeEmptyDatabase();
     renderTable();
+    testConnection();
     
     document.getElementById("saveToCloudBtn")?.addEventListener("click", saveToCloud);
     document.getElementById("loadFromCloudBtn")?.addEventListener("click", loadFromCloud);
     document.getElementById("resetBtn")?.addEventListener("click", resetLocal);
     
-    // تحميل تلقائي عند فتح الصفحة
     setTimeout(() => {
-      loadFromCloud();
-    }, 500);
+      if (SCRIPT_URL !== "YOUR_SCRIPT_URL_HERE") {
+        loadFromCloud();
+      }
+    }, 1000);
   }
   
   init();
