@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>جدول الصلاة | قاعدة بيانات سحابية - حفظ دائم</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #eef2e6;
+      font-family: 'Segoe UI', 'Poppins', 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+    }
+
+    .tracker-container {
+      max-width: 1400px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 2rem;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.2);
+      margin: 0 auto;
+      overflow-x: auto;
+    }
+
+    .table-inner {
+      padding: 1.2rem 1.5rem 1.8rem 1.5rem;
+    }
+
+    .salah-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+      font-weight: 500;
+      min-width: 860px;
+      background: white;
+      border-radius: 1.5rem;
+      overflow: hidden;
+    }
+
+    .salah-table thead tr:first-child {
+      background: #1f3b2c;
+      color: #fef5e0;
+    }
+
+    .salah-table th {
+      padding: 1rem 0.6rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .sub-header {
+      background-color: #345f48;
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      color: #fcf7e1;
+      padding: 0.7rem 0.4rem;
+    }
+
+    .salah-table td:first-child {
+      background-color: #fef8ec;
+      font-weight: 800;
+      color: #2c5a3b;
+      border-left: 1px solid #e2d9c2;
+      text-align: center;
+      position: sticky;
+      right: 0;
+    }
+
+    .salah-table td {
+      padding: 0.9rem 0.7rem;
+      text-align: center;
+      vertical-align: middle;
+      border-bottom: 1px solid #e7e0cb;
+    }
+
+    .salah-table tbody tr:nth-child(even) {
+      background-color: #fefcf5;
+    }
+
+    .salah-table tbody tr:hover td {
+      background-color: #f9f3e2;
+    }
+
+    .editable-cell {
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+
+    .editable-cell:hover {
+      background-color: #fff1cf !important;
+      box-shadow: inset 0 0 0 1px #d4b87a;
+    }
+
+    .pre-prayer {
+      background-color: #f9f6eb;
+      border-left: 1px solid #e0d6ba;
+    }
+
+    .post-prayer {
+      background-color: #ffffff;
+    }
+
+    .friday-highlight td {
+      background-color: #fff7e8;
+    }
+
+    caption {
+      text-align: center;
+      caption-side: top;
+      background: #fef7e8;
+      padding: 1.2rem 1rem 0.6rem;
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #1c3b2a;
+      border-radius: 1.5rem 1.5rem 0 0;
+    }
+
+    caption small {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #7e694a;
+      margin-top: 6px;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #5b6e55;
+      margin-top: 1.5rem;
+      border-top: 1px solid #e2d8c0;
+      padding-top: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      border: none;
+      padding: 8px 18px;
+      border-radius: 60px;
+      color: white;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.2s;
+      font-family: inherit;
+    }
+
+    .btn-save { background: #2c6e4f; }
+    .btn-load { background: #2b5a42; }
+    .btn-reset { background: #9b4a3a; }
+
+    .btn:hover {
+      transform: scale(0.97);
+      opacity: 0.9;
+    }
+
+    .status-msg {
+      font-size: 0.75rem;
+      background: #e9e2cf;
+      padding: 6px 14px;
+      border-radius: 40px;
+      color: #3f5436;
+      font-weight: 600;
+    }
+
+    .cloud-badge {
+      background: #2196F3;
+      color: white;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      margin-left: 10px;
+    }
+
+    .loading {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    @media (max-width: 760px) {
+      .table-inner { padding: 0.8rem; }
+      .salah-table td, .salah-table th { padding: 0.6rem 0.3rem; font-size: 0.8rem; }
+      .footer-note { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<div class="tracker-container">
+  <div class="table-inner">
+    <table class="salah-table" id="salahTrackerTable">
+      <caption>
+        📋 جدول مهام الصلاة - سحابة دائمة ☁️
+        <small>بياناتك محفوظة في السحابة - متاحة من أي جهاز وفي أي وقت</small>
+      </caption>
+      <thead>
+        <tr>
+          <th rowspan="2">اليوم</th>
+          <th colspan="2">🌅 الفجر</th>
+          <th colspan="2">☀️ الظهر</th>
+          <th colspan="2">🌤️ العصر</th>
+          <th colspan="2">🌙 المغرب</th>
+          <th colspan="2">⭐ العشاء</th>
+        </tr>
+        <tr>
+          <th class="sub-header">📖 قبل الفجر</th>
+          <th class="sub-header">🤲 بعد الفجر</th>
+          <th class="sub-header">🧘 قبل الظهر</th>
+          <th class="sub-header">📿 بعد الظهر</th>
+          <th class="sub-header">💭 قبل العصر</th>
+          <th class="sub-header">🕯️ بعد العصر</th>
+          <th class="sub-header">🍽️ قبل المغرب</th>
+          <th class="sub-header">✨ بعد المغرب</th>
+          <th class="sub-header">🌌 قبل العشاء</th>
+          <th class="sub-header">💫 بعد العشاء</th>
+        </tr>
+      </thead>
+      <tbody id="trackerBody">
+        <tr><td colspan="11" style="text-align:center; padding:40px;">🔄 جاري تحميل البيانات من السحابة...</td></tr>
+      </tbody>
+    </table>
+    <div class="footer-note">
+      <div class="status-msg" id="liveStatus">
+        <span class="cloud-badge">☁️ سحابة</span>
+        متصل بقاعدة البيانات السحابية
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-save" id="saveToCloudBtn">💾 حفظ في السحابة</button>
+        <button class="btn btn-load" id="loadFromCloudBtn">🔄 تحميل من السحابة</button>
+        <button class="btn btn-reset" id="resetBtn">🗑️ مسح الكل (محلياً)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ============================================================
+  // الاتصال بقاعدة بيانات Google Sheets (سحابة)
+  // ============================================================
+  
+  // 🔴 IMPORTANT: استبدل هذا الرابط برابط تطبيق Google Apps Script الخاص بك
+  // بعد نشر التطبيق كما هو موضح في الخطوات أدناه
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2m4geOjL9Zx5E17E_Vu8i7T8Xmrd6d6T3Y5oLm1kYwmNUBCmWso2j_vyMn-j3baiKHg/exec";
+  
+  const DAYS_ARABIC = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const PRAYER_SLOTS = [
+    "Fajr_pre", "Fajr_post", "Dhuhr_pre", "Dhuhr_post",
+    "Asr_pre", "Asr_post", "Maghrib_pre", "Maghrib_post", "Isha_pre", "Isha_post"
+  ];
+  
+  let tasksDB = {};
+  let isLoading = false;
+  
+  // تهيئة قاعدة بيانات فارغة محلياً
+  function initializeEmptyDatabase() {
+    for (let day of DAYS_ARABIC) {
+      for (let slot of PRAYER_SLOTS) {
+        tasksDB[`${day}_${slot}`] = "";
+      }
+    }
+  }
+  
+  // حفظ البيانات في السحابة
+  async function saveToCloud() {
+    if (isLoading) {
+      updateStatus("⚠️ جاري العمل، انتظر قليلاً", true);
+      return;
+    }
+    
+    updateStatus("☁️ جاري الحفظ في السحابة...", false);
+    const saveBtn = document.getElementById("saveToCloudBtn");
+    saveBtn.disabled = true;
+    saveBtn.style.opacity = "0.6";
+    
+    try {
+      const response = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          action: 'save',
+          data: tasksDB,
+          timestamp: new Date().toISOString()
+        })
+      });
+      
+      updateStatus("✅ تم الحفظ بنجاح في السحابة! 🌥️", false);
+      setTimeout(() => updateStatus("☁️ متصل بقاعدة البيانات السحابية", false), 3000);
+    } catch (error) {
+      console.error('Error saving:', error);
+      updateStatus("❌ خطأ في الحفظ. تأكد من الرابط وصحة الاتصال", true);
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.style.opacity = "1";
+    }
+  }
+  
+  // تحميل البيانات من السحابة
+  async function loadFromCloud() {
+    if (isLoading) {
+      updateStatus("⚠️ جاري التحميل بالفعل...", true);
+      return;
+    }
+    
+    isLoading = true;
+    updateStatus("☁️ جاري التحميل من السحابة...", false);
+    const loadBtn = document.getElementById("loadFromCloudBtn");
+    loadBtn.disabled = true;
+    loadBtn.style.opacity = "0.6";
+    
+    try {
+      const response = await fetch(`${SCRIPT_URL}?action=load`);
+      const result = await response.json();
+      
+      if (result.success && result.data) {
+        tasksDB = result.data;
+        
+        // التأكد من وجود جميع المفاتيح
+        for (let day of DAYS_ARABIC) {
+          for (let slot of PRAYER_SLOTS) {
+            const key = `${day}_${slot}`;
+            if (!tasksDB.hasOwnProperty(key)) {
+              tasksDB[key] = "";
+            }
+          }
+        }
+        
+        renderTable();
+        updateStatus("✅ تم التحميل بنجاح من السحابة! 🎉", false);
+        setTimeout(() => updateStatus("☁️ متصل بقاعدة البيانات السحابية", false), 3000);
+      } else {
+        updateStatus("⚠️ لا توجد بيانات سابقة في السحابة. ابدأ بإضافة مهامك ثم احفظها.", false);
+      }
+    } catch (error) {
+      console.error('Error loading:', error);
+      updateStatus("❌ خطأ في التحميل. تأكد من اتصال الإنترنت ورابط التطبيق", true);
+    } finally {
+      isLoading = false;
+      loadBtn.disabled = false;
+      loadBtn.style.opacity = "1";
+    }
+  }
+  
+  // تحديث مهمة واحدة محلياً
+  function updateTask(day, slot, newValue) {
+    const key = `${day}_${slot}`;
+    if (tasksDB.hasOwnProperty(key)) {
+      tasksDB[key] = newValue;
+      updateStatus("✏️ تم التعديل - اضغط 'حفظ في السحابة' للمزامنة", false);
+      return true;
+    }
+    return false;
+  }
+  
+  // إعادة تعيين محلي
+  function resetLocal() {
+    if (confirm("⚠️ هذا سيحذف جميع البيانات من الشاشة فقط. البيانات في السحابة لن تتأثر. هل أنت متأكد؟")) {
+      initializeEmptyDatabase();
+      renderTable();
+      updateStatus("🔄 تم مسح البيانات المحلية - اضغط 'حفظ' لمزامنة الفارغ مع السحابة", false);
+    }
+  }
+  
+  // عرض الجدول
+  function renderTable() {
+    const tbody = document.getElementById("trackerBody");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    
+    for (let day of DAYS_ARABIC) {
+      const tr = document.createElement("tr");
+      if (day === "الجمعة") tr.classList.add("friday-highlight");
+      
+      const tdDay = document.createElement("td");
+      tdDay.textContent = day;
+      tr.appendChild(tdDay);
+      
+      for (let slot of PRAYER_SLOTS) {
+        const key = `${day}_${slot}`;
+        const taskValue = tasksDB[key] || "";
+        const isPre = slot.includes("pre");
+        
+        const cell = document.createElement("td");
+        cell.className = `editable-cell ${isPre ? 'pre-prayer' : 'post-prayer'}`;
+        cell.setAttribute("data-day", day);
+        cell.setAttribute("data-slot", slot);
+        cell.setAttribute("contenteditable", "true");
+        cell.innerHTML = taskValue;
+        
+        cell.addEventListener("blur", function(e) {
+          let newContent = cell.innerHTML.trim();
+          if (newContent === "" || newContent === "<br>") newContent = "";
+          
+          const dayAttr = cell.getAttribute("data-day");
+          const slotAttr = cell.getAttribute("data-slot");
+          if (dayAttr && slotAttr) {
+            updateTask(dayAttr, slotAttr, newContent);
+          }
+        });
+        
+        cell.addEventListener("keydown", function(e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            cell.blur();
+          }
+        });
+        
+        tr.appendChild(cell);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+  
+  function updateStatus(msg, isError = false) {
+    const statusDiv = document.getElementById("liveStatus");
+    if (statusDiv) {
+      statusDiv.innerHTML = msg;
+      if (isError) {
+        statusDiv.style.backgroundColor = "#f8d7da";
+        statusDiv.style.color = "#721c24";
+      } else {
+        statusDiv.style.backgroundColor = "#e9e2cf";
+        statusDiv.style.color = "#3f5436";
+      }
+    }
+  }
+  
+  // التهيئة
+  function init() {
+    initializeEmptyDatabase();
+    renderTable();
+    
+    document.getElementById("saveToCloudBtn")?.addEventListener("click", saveToCloud);
+    document.getElementById("loadFromCloudBtn")?.addEventListener("click", loadFromCloud);
+    document.getElementById("resetBtn")?.addEventListener("click", resetLocal);
+    
+    // تحميل تلقائي عند فتح الصفحة
+    setTimeout(() => {
+      loadFromCloud();
+    }, 500);
+  }
+  
+  init();
+</script>
+</body>
+</html>
